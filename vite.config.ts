@@ -42,13 +42,13 @@ export default defineConfig({
     ],
     resolve: {
         alias: {
-            providers: path.resolve(__dirname, './src/providers'),
-            components: path.resolve(__dirname, './src/components'),
-            api: path.resolve(__dirname, './src/api'),
-            hooks: path.resolve(__dirname, './src/hooks'),
-            utils: path.resolve(__dirname, './src/utils'),
-            assets: path.resolve(__dirname, './src/assets'),
-            'test-utils': path.resolve(__dirname, './src/test-utils'),
+            providers: path.resolve(import.meta.dirname, './src/providers'),
+            components: path.resolve(import.meta.dirname, './src/components'),
+            api: path.resolve(import.meta.dirname, './src/api'),
+            hooks: path.resolve(import.meta.dirname, './src/hooks'),
+            utils: path.resolve(import.meta.dirname, './src/utils'),
+            assets: path.resolve(import.meta.dirname, './src/assets'),
+            'test-utils': path.resolve(import.meta.dirname, './src/test-utils'),
         },
     },
     test: {
