@@ -2,7 +2,7 @@ import { server, http, HttpResponse } from 'test-utils/mocks/server';
 import { renderWithQueryClient as render, queryClient, screen, waitForElementToBeRemoved, within } from 'test-utils';
 import Comments from './Comments';
 
-// Clear react-query cache after each test
+// Clear TanStack Query cache after each test
 const queryCache = queryClient.getQueryCache();
 afterEach(() => queryCache.clear());
 
@@ -23,8 +23,8 @@ test('Comments should render comments for given post ID', async () => {
   // show loader while comments are not loaded yet
   await waitForElementToBeRemoved(screen.queryByTestId('spinner'));
 
-  // show comments & comment author after loading
-  expect(screen.getAllByRole('listitem').length).toBe(1);
+  // show comments & comment author after loading (lazy Comment chunk resolves after data)
+  expect((await screen.findAllByRole('listitem')).length).toBe(1);
   screen.getByText(/gran episodio/i);
   screen.getByText(/museo de la informática/i);
 });
@@ -44,7 +44,7 @@ test('Comments should show nested comments in order when needed', async () => {
   await waitForElementToBeRemoved(screen.queryByTestId('spinner'));
 
   // show comments & comment author after loading
-  const commentsList = screen.getAllByRole('listitem');
+  const commentsList = await screen.findAllByRole('listitem');
   const firstComment = commentsList[0];
   const firstAnswer = commentsList[1];
 

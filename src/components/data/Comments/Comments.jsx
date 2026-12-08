@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense } from 'react';
 import PropTypes from 'prop-types';
-import { useQuery } from 'react-query';
+import { useQuery } from '@tanstack/react-query';
 import { SlSpinner } from '@shoelace-style/shoelace/dist/react';
 
 import { getComments } from 'api/wpapi';
@@ -34,31 +34,33 @@ export default function Comments({ postId }) {
       <a href={`https://msdos.club?p=${postId}#comments`} target="_blank" rel="noopener noreferrer nofollow">
         {text()}
       </a>
-      <ul className={cx('list')}>
-        {parentComments.map((comment) => (
-          <Fragment key={comment.id}>
-            <Comment
-              author={comment.author_name}
-              avatar={comment.author_avatar_urls[48]}
-              date={comment.date}
-              content={comment.content.rendered}
-              isConnected={comment._links.hasOwnProperty('children')}
-            />
-            {Object.keys(childComments).includes(comment.id.toString()) &&
-              childComments[comment.id].map((subcomment, i) => (
-                <Comment
-                  key={subcomment.id}
-                  author={subcomment.author_name}
-                  avatar={subcomment.author_avatar_urls[48]}
-                  date={subcomment.date}
-                  content={subcomment.content.rendered}
-                  parent={comment.id}
-                  isConnected={i + 1 !== childComments[comment.id].length}
-                />
-              ))}
-          </Fragment>
-        ))}
-      </ul>
+      <Suspense fallback={null}>
+        <ul className={cx('list')}>
+          {parentComments.map((comment) => (
+            <Fragment key={comment.id}>
+              <Comment
+                author={comment.author_name}
+                avatar={comment.author_avatar_urls[48]}
+                date={comment.date}
+                content={comment.content.rendered}
+                isConnected={comment._links.hasOwnProperty('children')}
+              />
+              {Object.keys(childComments).includes(comment.id.toString()) &&
+                childComments[comment.id].map((subcomment, i) => (
+                  <Comment
+                    key={subcomment.id}
+                    author={subcomment.author_name}
+                    avatar={subcomment.author_avatar_urls[48]}
+                    date={subcomment.date}
+                    content={subcomment.content.rendered}
+                    parent={comment.id}
+                    isConnected={i + 1 !== childComments[comment.id].length}
+                  />
+                ))}
+            </Fragment>
+          ))}
+        </ul>
+      </Suspense>
     </div>
   );
 }

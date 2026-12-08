@@ -5,6 +5,7 @@
     "type": "module",
     "dependencies": {
         "@shoelace-style/shoelace": "*",
+        "@tanstack/react-query": "^4.44.0",
         "@testing-library/user-event": "^13.5.0",
         "classnames": "^2.3.1",
         "html-entities": "^2.3.2",
@@ -12,7 +13,6 @@
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
         "react-error-boundary": "^3.1.4",
-        "react-query": "^3.39.3",
         "web-vitals": "^2.1.4"
     },
     "scripts": {

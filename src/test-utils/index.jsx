@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import AudioProvider, { AudioStore } from 'providers/AudioStore';
 import ThemeProvider, { ThemeStore } from 'providers/ThemeStore';
 import MenuProvider, { MenuStore } from 'providers/MenuStore';
-import { QueryClient, QueryClientProvider } from 'react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const renderWithProviders = (ui, options) => render(ui, { wrapper: withAllProviders, ...options });
 

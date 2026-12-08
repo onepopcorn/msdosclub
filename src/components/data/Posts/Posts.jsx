@@ -1,5 +1,5 @@
 import { Fragment, useContext, useEffect, useRef, useState } from 'react';
-import { useInfiniteQuery, useQueryClient } from 'react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { SlSpinner } from '@shoelace-style/shoelace/dist/react';
 
 import { getPosts } from 'api/wpapi';
