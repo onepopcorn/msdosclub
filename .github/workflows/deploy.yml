@@ -1,0 +1,95 @@
+name: Build and Deploy to GitLab Registry
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - ".github/**"
+      - "docs/**"
+      - "*.md"
+      - ".vscode/**"
+      - ".gitignore"
+      - ".prettierrc"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+  workflow_dispatch:
+
+env:
+  GITLAB_REGISTRY: registry.gitlab.com
+  IMAGE_NAME: registry.gitlab.com/onepopcorn.dev/onepopcorn/msdosclub
+  COOLIFY_URL: https://coolify.onepopcorn.com
+  COOLIFY_APP_UUID: 6ajouawucjggoqpgnth6gbeb
+
+jobs:
+  build-push-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check conventional commit types
+        id: commit-check
+        shell: bash
+        run: |
+          DEPLOY_TYPES="feat|fix|perf|refactor|build|chore"
+          SHOULD_DEPLOY=false
+          for commit in $(jq -r '.commits[].message' "$GITHUB_EVENT_PATH"); do
+            if echo "$commit" | grep -qE "^\s*($DEPLOY_TYPES)(\(.+\))?(!)?\s*:"; then
+              SHOULD_DEPLOY=true
+              break
+            fi
+          done
+          echo "deploy=$SHOULD_DEPLOY" >> "$GITHUB_OUTPUT"
+
+      - name: Login to GitLab Container Registry
+        if: github.event_name == 'workflow_dispatch' || steps.commit-check.outputs.deploy == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.GITLAB_REGISTRY }}
+          username: ${{ secrets.GITLAB_DEPLOY_TOKEN_USERNAME }}
+          password: ${{ secrets.GITLAB_DEPLOY_TOKEN_PASSWORD }}
+
+      - name: Set up Docker Buildx
+        if: github.event_name == 'workflow_dispatch' || steps.commit-check.outputs.deploy == 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Extract metadata for Docker
+        if: github.event_name == 'workflow_dispatch' || steps.commit-check.outputs.deploy == 'true'
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=
+            type=raw,value=latest
+
+      - name: Build and push Docker image
+        if: github.event_name == 'workflow_dispatch' || steps.commit-check.outputs.deploy == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Update Coolify application tag
+        if: github.event_name == 'workflow_dispatch' || steps.commit-check.outputs.deploy == 'true'
+        run: |
+          SHA_TAG="${{ steps.meta.outputs.tags }}"
+          # Extract the SHA tag (first tag from the metadata action output)
+          IMAGE_SHA=$(echo "$SHA_TAG" | awk '{print $1}')
+
+          curl -X PATCH "${{ env.COOLIFY_URL }}/api/v1/applications/${{ env.COOLIFY_APP_UUID }}" \
+            -H "Authorization: Bearer ${{ secrets.COOLIFY_API_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d '{"docker_registry_image_tag": "'"$IMAGE_SHA"'"}'
+
+      - name: Trigger Coolify deployment
+        if: github.event_name == 'workflow_dispatch' || steps.commit-check.outputs.deploy == 'true'
+        run: |
+          curl -X POST "${{ env.COOLIFY_URL }}/api/v1/deploy?uuid=${{ env.COOLIFY_APP_UUID }}&force=true" \
+            -H "Authorization: Bearer ${{ secrets.COOLIFY_API_TOKEN }}"

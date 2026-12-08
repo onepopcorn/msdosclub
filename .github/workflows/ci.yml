@@ -1,19 +1,14 @@
 name: CI/CD
 
 on:
-    push:
-        branches: [main]
     pull_request:
         branches: [main]
-
-    # Allows you to run this workflow manually from the Actions tab
-    workflow_dispatch:
+        types: [opened, synchronize, reopened, ready_for_review]
 
 jobs:
-    # Linting on pull_request only
     lint:
         runs-on: ubuntu-latest
-        if: ${{ github.event.pull_request }}
+        if: ${{ !github.event.pull_request.draft }}
 
         strategy:
             matrix:
@@ -36,6 +31,7 @@ jobs:
 
     test:
         runs-on: ubuntu-latest
+        if: ${{ !github.event.pull_request.draft }}
         strategy:
             matrix:
                 node-version: [20.x]
